@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lousa Semanal de Entregas com IA Gemini</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com/">
+  <link rel="preconnect" href="https://fonts.gstatic.com/" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&family=Inter:wght@300;400;500;600;700&family=Permanent+Marker&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons (CDN Direto) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    /* Estilo Lousa de Giz Escura */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #121c1a;
+      color: #e2e8f0;
+      background-image: 
+        radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 0),
+        radial-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 0);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+
+    .font-chalk {
+      font-family: 'Permanent Marker', cursive;
+      letter-spacing: 0.5px;
+    }
+
+    .font-hand {
+      font-family: 'Caveat', cursive;
+    }
+
+    /* Cores Caneta Marca-Texto Neon / Pastel */
+    .highlight-yellow {
+      background-color: rgba(254, 240, 138, 0.18);
+      border-left: 5px solid #facc15;
+      color: #fef08a;
+    }
+    .highlight-green {
+      background-color: rgba(187, 247, 208, 0.18);
+      border-left: 5px solid #4ade80;
+      color: #bbf7d0;
+    }
+    .highlight-blue {
+      background-color: rgba(186, 230, 253, 0.18);
+      border-left: 5px solid #38bdf8;
+      color: #bae6fd;
+    }
+    .highlight-pink {
+      background-color: rgba(254, 205, 211, 0.18);
+      border-left: 5px solid #fb7185;
+      color: #fecdd3;
+    }
+
+    /* Moldura de Madeira para a Lousa Escolar */
+    .chalkboard-frame {
+      border: 14px solid #3a2216;
+      border-radius: 20px;
+      box-shadow: 
+        inset 0 0 25px rgba(0, 0, 0, 0.85),
+        0 12px 30px -5px rgba(0, 0, 0, 0.8);
+      background: #172421;
+    }
+
+    /* Scrollbar personalizada para a lousa */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f1715;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #2dd4bf33;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2dd4bf66;
+    }
+
+    .delivery-card {
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .delivery-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: white !important; color: black !important; }
+      .chalkboard-frame { border: none !important; box-shadow: none !important; background: white !important; }
+      .font-chalk { color: #0f172a !important; }
+      .delivery-card { border: 1px solid #cbd5e1 !important; color: black !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen p-3 md:p-6 flex flex-col justify-between">
+
+  <header class="max-w-7xl mx-auto w-full mb-6 no-print">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-slate-900/90 p-4 md:p-6 rounded-2xl border border-teal-900/40 backdrop-blur shadow-xl">
+      <div>
+        <div class="flex items-center gap-3">
+          <div class="p-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-emerald-400">
+            <i data-lucide="sparkles" class="w-7 h-7"></i>
+          </div>
+          <div>
+            <h1 class="text-2xl md:text-3xl font-bold font-chalk text-amber-300 tracking-wide flex items-center gap-2">
+              Lousa de Entregas Semanal
+              <span class="text-xs font-sans font-medium bg-emerald-950 text-emerald-300 border border-emerald-700/60 px-2.5 py-0.5 rounded-full">
+                Gemini AI 2.5
+              </span>
+            </h1>
+            <p class="text-xs md:text-sm text-slate-400 mt-0.5">
+              Organização por dias da semana com IA inteligente para agrupamento regional automático!
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barra de Ações Principais -->
+      <div class="flex flex-wrap items-center gap-2 md:gap-3">
+        <!-- Botão da IA Gemini -->
+        <button id="btn-ai-group" onclick="window.groupCitiesWithAI()" class="flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-semibold px-4 py-2.5 rounded-xl transition shadow-lg shadow-emerald-950/60 text-sm border border-emerald-400/30">
+          <i data-lucide="brain-circuit" class="w-4 h-4 text-emerald-200"></i>
+          <span>Agrupar por Regiões (IA)</span>
+        </button>
+
+        <button onclick="window.openModal()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-medium px-3.5 py-2.5 rounded-xl transition text-sm">
+          <i data-lucide="plus-circle" class="w-4 h-4 text-amber-400"></i>
+          Nova Entrega
+        </button>
+
+        <button onclick="window.openBulkModal()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 font-medium px-3.5 py-2.5 rounded-xl transition text-sm" title="Colar lista de entregas em texto">
+          <i data-lucide="file-text" class="w-4 h-4 text-sky-400"></i>
+          Colar Lote
+        </button>
+
+        <button onclick="window.loadDemoData()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium px-3 py-2.5 rounded-xl transition text-sm" title="Carregar exemplo de teste com cidades">
+          <i data-lucide="flask-conical" class="w-4 h-4 text-purple-400"></i>
+          Exemplo
+        </button>
+
+        <button onclick="window.print()" class="flex items-center gap-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-medium px-3 py-2.5 rounded-xl transition text-sm" title="Imprimir lousa">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+        </button>
+
+        <button onclick="window.confirmClearBoard()" class="flex items-center gap-2 bg-rose-950/80 hover:bg-rose-900 border border-rose-800/80 text-rose-300 font-medium px-3 py-2.5 rounded-xl transition text-sm" title="Apagar todas as entregas da semana">
+          <i data-lucide="eraser" class="w-4 h-4"></i>
+          Limpar Lousa
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto w-full flex-grow">
+    <div class="chalkboard-frame p-3 md:p-5 relative">
+      
+      <!-- Cabeçalho da Lousa -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-teal-900/60 pb-3 mb-4 px-2 gap-2">
+        <div class="flex items-center gap-3">
+          <i data-lucide="calendar" class="w-5 h-5 text-amber-400"></i>
+          <span class="font-chalk text-amber-200 text-lg md:text-xl">Grade Semanal de Entregas (Segunda a Sexta)</span>
+          <span id="ai-badge" class="hidden text-xs bg-teal-950 text-teal-300 border border-teal-700/60 px-2 py-0.5 rounded-full font-sans flex items-center gap-1">
+            <i data-lucide="sparkles" class="w-3 h-3 text-emerald-400"></i> Agrupado com IA
+          </span>
+        </div>
+        
+        <!-- Legenda de Canetas Marca-Texto -->
+        <div class="flex flex-wrap items-center gap-3 text-xs no-print">
+          <span class="text-slate-400 font-medium hidden md:inline">Marca-texto:</span>
+          <span class="flex items-center gap-1 px-2 py-0.5 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">
+            <span class="w-2 h-2 rounded-full bg-yellow-400"></span> Pendente
+          </span>
+          <span class="flex items-center gap-1 px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Entregue
+          </span>
+          <span class="flex items-center gap-1 px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-500/30">
+            <span class="w-2 h-2 rounded-full bg-sky-400"></span> Em Rota
+          </span>
+          <span class="flex items-center gap-1 px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30">
+            <span class="w-2 h-2 rounded-full bg-rose-400"></span> Urgente
+          </span>
+        </div>
+      </div>
+
+      <!-- Banner Informativo da IA -->
+      <div id="ai-status-banner" class="hidden mb-4 p-3 bg-emerald-950/60 border border-emerald-600/40 rounded-xl text-xs text-emerald-200 flex items-start gap-2.5">
+        <i data-lucide="info" class="w-4 h-4 text-emerald-400 shrink-0 mt-0.5"></i>
+        <div id="ai-status-text">
+          As cidades foram analisadas e agrupadas por proximidade geográfica usando Gemini AI!
+        </div>
+      </div>
+
+      <!-- Tabela Semanal Responsive (5 dias: Segunda a Sexta) -->
+      <div class="overflow-x-auto pb-3">
+        <div class="grid grid-cols-5 gap-2.5 min-w-[900px]">
+          
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/90 flex flex-col min-h-[520px]">
+            <div class="text-center pb-2 mb-2 border-b border-slate-800">
+              <span class="font-chalk text-amber-300 block text-base">SEGUNDA</span>
+              <span id="count-segunda" class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">0 entregas</span>
+            </div>
+            <div id="day-segunda" class="space-y-3 flex-grow">
+              <div class="h-full min-h-[110px] flex items-center justify-center border border-dashed border-slate-800 rounded-xl p-3 text-center">
+                <span class="text-xs text-slate-600 font-chalk">Lousa limpa</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/90 flex flex-col min-h-[520px]">
+            <div class="text-center pb-2 mb-2 border-b border-slate-800">
+              <span class="font-chalk text-amber-300 block text-base">TERÇA</span>
+              <span id="count-terca" class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">0 entregas</span>
+            </div>
+            <div id="day-terca" class="space-y-3 flex-grow">
+              <div class="h-full min-h-[110px] flex items-center justify-center border border-dashed border-slate-800 rounded-xl p-3 text-center">
+                <span class="text-xs text-slate-600 font-chalk">Lousa limpa</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/90 flex flex-col min-h-[520px]">
+            <div class="text-center pb-2 mb-2 border-b border-slate-800">
+              <span class="font-chalk text-amber-300 block text-base">QUARTA</span>
+              <span id="count-quarta" class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">0 entregas</span>
+            </div>
+            <div id="day-quarta" class="space-y-3 flex-grow">
+              <div class="h-full min-h-[110px] flex items-center justify-center border border-dashed border-slate-800 rounded-xl p-3 text-center">
+                <span class="text-xs text-slate-600 font-chalk">Lousa limpa</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/90 flex flex-col min-h-[520px]">
+            <div class="text-center pb-2 mb-2 border-b border-slate-800">
+              <span class="font-chalk text-amber-300 block text-base">QUINTA</span>
+              <span id="count-quinta" class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">0 entregas</span>
+            </div>
+            <div id="day-quinta" class="space-y-3 flex-grow">
+              <div class="h-full min-h-[110px] flex items-center justify-center border border-dashed border-slate-800 rounded-xl p-3 text-center">
+                <span class="text-xs text-slate-600 font-chalk">Lousa limpa</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-slate-900/60 rounded-xl p-2.5 border border-slate-800/90 flex flex-col min-h-[520px]">
+            <div class="text-center pb-2 mb-2 border-b border-slate-800">
+              <span class="font-chalk text-amber-300 block text-base">SEXTA</span>
+              <span id="count-sexta" class="text-[10px] text-slate-400 font-semibold uppercase tracking-wider">0 entregas</span>
+            </div>
+            <div id="day-sexta" class="space-y-3 flex-grow">
+              <div class="h-full min-h-[110px] flex items-center justify-center border border-dashed border-slate-800 rounded-xl p-3 text-center">
+                <span class="text-xs text-slate-600 font-chalk">Lousa limpa</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Modal: Nova / Editar Entrega -->
+  <div id="delivery-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center hidden p-4 no-print">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl relative">
+      <button onclick="window.closeModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-2 mb-4">
+        <i data-lucide="package-plus" class="w-6 h-6 text-amber-400"></i>
+        <h2 id="modal-title" class="text-xl font-bold font-chalk text-amber-300">Nova Entrega</h2>
+      </div>
+
+      <form id="delivery-form" onsubmit="window.handleFormSubmit(event)" class="space-y-4">
+        <input type="hidden" id="delivery-id" value="">
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+            Nome do Cliente ou Pedido
+          </label>
+          <input type="text" id="input-name" required="" placeholder="Ex: João Silva - Pedido #104" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              Cidade / Município
+            </label>
+            <input type="text" id="input-city" required="" placeholder="Ex: Campinas" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              Região (Opcional)
+            </label>
+            <input type="text" id="input-region" placeholder="Será auto-agrupado" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              Dia da Semana
+            </label>
+            <select id="input-day" required="" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+              <option value="segunda">Segunda-feira</option>
+              <option value="terca">Terça-feira</option>
+              <option value="quarta">Quarta-feira</option>
+              <option value="quinta">Quinta-feira</option>
+              <option value="sexta">Sexta-feira</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+              Caneta Marca-Texto
+            </label>
+            <select id="input-color" required="" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+              <option value="yellow">Amarelo (Pendente)</option>
+              <option value="green">Verde (Entregue)</option>
+              <option value="blue">Azul (Em Rota)</option>
+              <option value="pink">Rosa (Urgente)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
+            Observações / Detalhes
+          </label>
+          <input type="text" id="input-notes" placeholder="Ex: Deixar na portaria / Receber em dinheiro" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-amber-400 transition">
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-800">
+          <button type="button" onclick="window.closeModal()" class="px-4 py-2 text-sm text-slate-400 hover:text-white transition">
+            Cancelar
+          </button>
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-5 py-2 rounded-xl transition">
+            Salvar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Colar em Lote -->
+  <div id="bulk-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center hidden p-4 no-print">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl relative">
+      <button onclick="window.closeBulkModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white transition">
+        <i data-lucide="x" class="w-5 h-5"></i>
+      </button>
+
+      <div class="flex items-center gap-2 mb-3">
+        <i data-lucide="file-text" class="w-6 h-6 text-sky-400"></i>
+        <h2 class="text-xl font-bold font-chalk text-sky-300">Importação em Lote</h2>
+      </div>
+      <p class="text-xs text-slate-400 mb-4">
+        Cole suas entregas linha por linha no formato: <strong>Cliente, Cidade, Dia (opcional)</strong>
+      </p>
+
+      <form onsubmit="window.handleBulkSubmit(event)" class="space-y-4">
+        <div>
+          <textarea id="bulk-text" rows="6" required="" placeholder="Exemplo:
+Mercado Central, São Paulo, segunda
+Farmácia Vida, Guarulhos, segunda
+Auto Peças Express, Campinas, terça
+Supermercado Sol, Osasco, terça" class="w-full bg-slate-800 border border-slate-700 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-sky-400 transition font-mono"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="window.closeBulkModal()" class="px-4 py-2 text-sm text-slate-400 hover:text-white transition">
+            Cancelar
+          </button>
+          <button type="submit" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold px-5 py-2 rounded-xl transition">
+            Processar Lote
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { GoogleGenAI } from "https://esm.sh/@google/genai";
+
+    let deliveries = [];
+    const STORAGE_KEY = 'chalkboard_gemini_deliveries_v3';
+    const DAYS = ['segunda', 'terca', 'quarta', 'quinta', 'sexta'];
+
+    // Mapeamento local para Fallback instantâneo
+    const LOCAL_REGION_FALLBACKS = {
+      'saulopaulo': 'Grande São Paulo / Capital',
+      'guarulhos': 'Grande São Paulo / Capital',
+      'osasco': 'Grande São Paulo / Capital',
+      'santoandre': 'ABC Paulista',
+      'saobernardo': 'ABC Paulista',
+      'saocaetano': 'ABC Paulista',
+      'diadema': 'ABC Paulista',
+      'campinas': 'Região Metropolitana de Campinas',
+      'sumare': 'Região Metropolitana de Campinas',
+      'hortolandia': 'Região Metropolitana de Campinas',
+      'americana': 'Região Metropolitana de Campinas',
+      'indaiatuba': 'Região Metropolitana de Campinas',
+      'valinhos': 'Região Metropolitana de Campinas',
+      'vinhedo': 'Região Metropolitana de Campinas',
+      'piracicaba': 'Aglomerado de Piracicaba',
+      'limeira': 'Aglomerado de Piracicaba',
+      'rioclaro': 'Aglomerado de Piracicaba',
+      'santa barbara d oeste': 'Aglomerado de Piracicaba',
+      'santos': 'Baixada Santista',
+      'saovicente': 'Baixada Santista',
+      'praiagrande': 'Baixada Santista',
+      'guaruja': 'Baixada Santista',
+      'sorocaba': 'Região de Sorocaba',
+      'votorantim': 'Região de Sorocaba',
+      'itu': 'Região de Sorocaba',
+      'saojose dos campos': 'Vale do Paraíba',
+      'taubate': 'Vale do Paraíba',
+      'jacarei': 'Vale do Paraíba',
+      'ribeirao preto': 'Região de Ribeirão Preto',
+      'sertaozinho': 'Região de Ribeirão Preto'
+    };
+
+    window.onload = function() {
+      if (window.lucide) lucide.createIcons();
+      loadDeliveries();
+      renderBoard();
+    };
+
+    function loadDeliveries() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          deliveries = JSON.parse(saved);
+        } else {
+          deliveries = getInitialDemoData();
+          saveDeliveries();
+        }
+      } catch (e) {
+        console.error('Erro ao carregar do localStorage:', e);
+        deliveries = [];
+      }
+    }
+
+    function saveDeliveries() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(deliveries));
+      } catch (e) {
+        console.error('Erro ao salvar no localStorage:', e);
+      }
+    }
+
+    async function groupCitiesWithAI() {
+      if (deliveries.length === 0) {
+        alert('Adicione algumas entregas antes de agrupar por regiões!');
+        return;
+      }
+
+      const btn = document.getElementById('btn-ai-group');
+      const originalBtnHTML = btn.innerHTML;
+
+      btn.disabled = true;
+      btn.innerHTML = `
+        <i data-lucide="loader-2" class="w-4 h-4 animate-spin text-emerald-200"></i>
+        <span>Analisando Regiões com IA...</span>
+      `;
+      if (window.lucide) lucide.createIcons();
+
+      const uniqueCities = [...new Set(deliveries.map(d => d.city.trim()))];
+      let aiSuccess = false;
+      let cityToRegionMap = {};
+
+      try {
+        const ai = new GoogleGenAI({});
+
+        const promptText = `Analise a seguinte lista de cidades brasileiras e agrupe-as em regiões geográficas ou regiões metropolitanas lógicas e próximas entre si: ${JSON.stringify(uniqueCities)}.
+        
+        Retorne estritamente um JSON estruturado seguindo o esquema informado, sem Markdown ou texto adicional.
+        Exemplo de resposta esperada:
+        {
+          "regions": [
+            {
+              "regionName": "Região Metropolitana de Campinas",
+              "cities": ["Campinas", "Sumaré", "Hortolândia"]
+            }
+          ]
+        }`;
+
+        const response = await ai.models.generateContent({
+          model: 'gemini-2.5-flash',
+          contents: promptText,
+          config: {
+            responseMimeType: "application/json"
+          }
+        });
+
+        const jsonText = response.text;
+        if (jsonText) {
+          const parsedData = JSON.parse(jsonText);
+          if (parsedData && parsedData.regions) {
+            parsedData.regions.forEach(group => {
+              group.cities.forEach(cidade => {
+                cityToRegionMap[cidade.toLowerCase().trim()] = group.regionName;
+              });
+            });
+            aiSuccess = true;
+          }
+        }
+      } catch (error) {
+        console.warn("API Gemini indisponível ou erro na resposta. Aplicando Fallback Inteligente Local:", error);
+      }
+
+      let countUpdated = 0;
+      deliveries.forEach(del => {
+        const rawCity = del.city.trim();
+        const cityKey = rawCity.toLowerCase().replace(/[^a-z0-9 ]/g, '');
+
+        if (aiSuccess && cityToRegionMap[rawCity.toLowerCase()]) {
+          del.region = cityToRegionMap[rawCity.toLowerCase()];
+          countUpdated++;
+        } else if (LOCAL_REGION_FALLBACKS[cityKey]) {
+          del.region = LOCAL_REGION_FALLBACKS[cityKey];
+          countUpdated++;
+        } else {
+          del.region = `Região de ${rawCity}`;
+          countUpdated++;
+        }
+      });
+
+      saveDeliveries();
+      renderBoard();
+
+      const banner = document.getElementById('ai-status-banner');
+      const bannerText = document.getElementById('ai-status-text');
+      const badge = document.getElementById('ai-badge');
+
+      if (banner && bannerText) {
+        if (aiSuccess) {
+          bannerText.innerHTML = `<strong>Análise da Gemini AI concluída!</strong> As ${uniqueCities.length} cidades da semana foram organizadas com sucesso por zonas de proximidade.`;
+          banner.className = "mb-4 p-3 bg-emerald-950/60 border border-emerald-600/40 rounded-xl text-xs text-emerald-200 flex items-start gap-2.5";
+        } else {
+          bannerText.innerHTML = `<strong>Agrupamento Concluído (Modo Local):</strong> As entregas foram organizadas em regiões geográficas utilizando o mapeamento inteligente integrado.`;
+          banner.className = "mb-4 p-3 bg-teal-950/60 border border-teal-600/40 rounded-xl text-xs text-teal-200 flex items-start gap-2.5";
+        }
+        banner.classList.remove('hidden');
+      }
+      if (badge) badge.classList.remove('hidden');
+
+      btn.disabled = false;
+      btn.innerHTML = originalBtnHTML;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderBoard() {
+      DAYS.forEach(day => {
+        const dayContainer = document.getElementById(`day-${day}`);
+        const countContainer = document.getElementById(`count-${day}`);
+        if (!dayContainer) return;
+
+        const dayDeliveries = deliveries.filter(d => d.day === day);
+
+        if (countContainer) {
+          countContainer.textContent = `${dayDeliveries.length} ${dayDeliveries.length === 1 ? 'entrega' : 'entregas'}`;
+        }
+
+        dayContainer.innerHTML = '';
+
+        if (dayDeliveries.length === 0) {
+          dayContainer.innerHTML = `
+            <div class="h-full min-h-[110px] flex items-center justify-center border border-dashed border-slate-800 rounded-xl p-3 text-center">
+              <span class="text-xs text-slate-600 font-chalk">Lousa limpa</span>
+            </div>
+          `;
+          return;
+        }
+
+        const groups = {};
+        dayDeliveries.forEach(item => {
+          const region = item.region ? item.region.trim() : 'Geral';
+          if (!groups[region]) {
+            groups[region] = [];
+          }
+          groups[region].push(item);
+        });
+
+        const sortedRegions = Object.keys(groups).sort();
+
+        sortedRegions.forEach(regionName => {
+          const groupEl = document.createElement('div');
+          groupEl.className = 'space-y-1.5 mb-3';
+
+          const groupHeader = document.createElement('div');
+          groupHeader.className = 'flex items-center gap-1.5 text-[11px] font-bold font-chalk text-teal-200 bg-slate-800/80 px-2 py-1 rounded-md border border-teal-900/40 shadow-sm';
+          groupHeader.innerHTML = `
+            <i data-lucide="map-pin" class="w-3 h-3 text-amber-400 shrink-0"></i>
+            <span class="truncate uppercase tracking-wide">${escapeHtml(regionName)}</span>
+          `;
+          groupEl.appendChild(groupHeader);
+
+          groups[regionName].forEach(delivery => {
+            const card = document.createElement('div');
+            card.className = `delivery-card p-2.5 rounded-xl text-xs cursor-pointer relative group ${getHighlightClass(delivery.color)}`;
+            card.onclick = (e) => handleCardClick(e, delivery.id);
+
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-1 mb-1">
+                <span class="font-bold text-sm leading-snug tracking-wide truncate block">
+                  ${escapeHtml(delivery.name)}
+                </span>
+                
+                <div class="flex items-center gap-1 no-print">
+                  <button 
+                    onclick="window.editDelivery(event, '${delivery.id}')" 
+                    class="p-1 hover:bg-slate-800/60 rounded text-slate-300 hover:text-white transition"
+                    title="Editar">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button 
+                    onclick="window.deleteDelivery(event, '${delivery.id}')" 
+                    class="p-1 hover:bg-slate-800/60 rounded text-rose-300 hover:text-rose-200 transition"
+                    title="Excluir">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+
+              <div class="text-[11px] opacity-90 flex items-center gap-1 font-medium">
+                <i data-lucide="building-2" class="w-3 h-3"></i>
+                <span class="truncate">${escapeHtml(delivery.city)}</span>
+              </div>
+
+              ${delivery.notes ? `
+                <div class="mt-1.5 pt-1 border-t border-white/10 text-[10px] opacity-80 italic truncate">
+                  "${escapeHtml(delivery.notes)}"
+                </div>
+              ` : ''}
+
+              <div class="mt-2 pt-1 border-t border-white/10 flex items-center justify-between no-print opacity-75 group-hover:opacity-100">
+                <span class="text-[9px] uppercase font-semibold opacity-70">Marca-texto:</span>
+                <div class="flex items-center gap-1">
+                  <button onclick="window.changeColor(event, '${delivery.id}', 'yellow')" class="w-3 h-3 rounded-full bg-yellow-400 hover:scale-125 transition" title="Amarelo"></button>
+                  <button onclick="window.changeColor(event, '${delivery.id}', 'green')" class="w-3 h-3 rounded-full bg-emerald-400 hover:scale-125 transition" title="Verde"></button>
+                  <button onclick="window.changeColor(event, '${delivery.id}', 'blue')" class="w-3 h-3 rounded-full bg-sky-400 hover:scale-125 transition" title="Azul"></button>
+                  <button onclick="window.changeColor(event, '${delivery.id}', 'pink')" class="w-3 h-3 rounded-full bg-rose-400 hover:scale-125 transition" title="Rosa"></button>
+                </div>
+              </div>
+            `;
+
+            groupEl.appendChild(card);
+          });
+
+          dayContainer.appendChild(groupEl);
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function getHighlightClass(color) {
+      switch (color) {
+        case 'green': return 'highlight-green';
+        case 'blue': return 'highlight-blue';
+        case 'pink': return 'highlight-pink';
+        case 'yellow':
+        default: return 'highlight-yellow';
+      }
+    }
+
+    function handleCardClick(e, id) {
+      if (e.target.closest('button')) return;
+      const item = deliveries.find(d => d.id === id);
+      if (!item) return;
+
+      const colors = ['yellow', 'green', 'blue', 'pink'];
+      const currentIndex = colors.indexOf(item.color || 'yellow');
+      item.color = colors[(currentIndex + 1) % colors.length];
+      
+      saveDeliveries();
+      renderBoard();
+    }
+
+    window.groupCitiesWithAI = groupCitiesWithAI;
+    window.openModal = function() {
+      document.getElementById('delivery-id').value = '';
+      document.getElementById('delivery-form').reset();
+      document.getElementById('modal-title').textContent = 'Nova Entrega';
+      document.getElementById('delivery-modal').classList.remove('hidden');
+    };
+
+    window.closeModal = function() {
+      document.getElementById('delivery-modal').classList.add('hidden');
+    };
+
+    window.openBulkModal = function() {
+      document.getElementById('bulk-text').value = '';
+      document.getElementById('bulk-modal').classList.remove('hidden');
+    };
+
+    window.closeBulkModal = function() {
+      document.getElementById('bulk-modal').classList.add('hidden');
+    };
+
+    window.handleFormSubmit = function(e) {
+      e.preventDefault();
+      
+      const id = document.getElementById('delivery-id').value;
+      const name = document.getElementById('input-name').value.trim();
+      const city = document.getElementById('input-city').value.trim();
+      const region = document.getElementById('input-region').value.trim() || city;
+      const day = document.getElementById('input-day').value;
+      const color = document.getElementById('input-color').value;
+      const notes = document.getElementById('input-notes').value.trim();
+
+      if (id) {
+        const index = deliveries.findIndex(d => d.id === id);
+        if (index !== -1) {
+          deliveries[index] = { id, name, city, region, day, color, notes };
+        }
+      } else {
+        deliveries.push({
+          id: 'del_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+          name, city, region, day, color, notes
+        });
+      }
+
+      saveDeliveries();
+      renderBoard();
+      window.closeModal();
+    };
+
+    window.handleBulkSubmit = function(e) {
+      e.preventDefault();
+      const rawText = document.getElementById('bulk-text').value.trim();
+      if (!rawText) return;
+
+      const lines = rawText.split('\n');
+      let added = 0;
+
+      lines.forEach(line => {
+        const parts = line.split(',').map(p => p.trim());
+        if (parts.length >= 2) {
+          const name = parts[0];
+          const city = parts[1];
+          let day = 'segunda';
+          
+          if (parts[2]) {
+            const parsedDay = parts[2].toLowerCase();
+            if (DAYS.includes(parsedDay)) day = parsedDay;
+          }
+
+          deliveries.push({
+            id: 'del_' + Date.now() + '_' + Math.random().toString(36).substr(2, 4),
+            name,
+            city,
+            region: city,
+            day,
+            color: 'yellow',
+            notes: ''
+          });
+          added++;
+        }
+      });
+
+      if (added > 0) {
+        saveDeliveries();
+        renderBoard();
+        window.closeBulkModal();
+      } else {
+        alert('Formato inválido. Use: Nome do Cliente, Cidade, Dia (opcional)');
+      }
+    };
+
+    window.editDelivery = function(e, id) {
+      e.stopPropagation();
+      const item = deliveries.find(d => d.id === id);
+      if (!item) return;
+
+      document.getElementById('delivery-id').value = item.id;
+      document.getElementById('input-name').value = item.name;
+      document.getElementById('input-city').value = item.city;
+      document.getElementById('input-region').value = item.region || '';
+      document.getElementById('input-day').value = item.day;
+      document.getElementById('input-color').value = item.color || 'yellow';
+      document.getElementById('input-notes').value = item.notes || '';
+
+      document.getElementById('modal-title').textContent = 'Editar Entrega';
+      document.getElementById('delivery-modal').classList.remove('hidden');
+    };
+
+    window.deleteDelivery = function(e, id) {
+      e.stopPropagation();
+      if (confirm('Remover esta entrega da lousa?')) {
+        deliveries = deliveries.filter(d => d.id !== id);
+        saveDeliveries();
+        renderBoard();
+      }
+    };
+
+    window.changeColor = function(e, id, newColor) {
+      e.stopPropagation();
+      const item = deliveries.find(d => d.id === id);
+      if (item) {
+        item.color = newColor;
+        saveDeliveries();
+        renderBoard();
+      }
+    };
+
+    window.confirmClearBoard = function() {
+      if (deliveries.length === 0) {
+        alert('A lousa já está limpa!');
+        return;
+      }
+      if (confirm('Deseja apagar TODAS as entregas da lousa semanal?')) {
+        deliveries = [];
+        saveDeliveries();
+        renderBoard();
+        const banner = document.getElementById('ai-status-banner');
+        if (banner) banner.classList.add('hidden');
+      }
+    };
+
+    window.loadDemoData = function() {
+      deliveries = getInitialDemoData();
+      saveDeliveries();
+      renderBoard();
+    };
+
+    function getInitialDemoData() {
+      return [
+        { id: 'd1', name: 'Padaria Real', city: 'Sorocaba', region: 'Região de Sorocaba', day: 'segunda', color: 'yellow', notes: 'Manhã' },
+        { id: 'd2', name: 'Mercado Central', city: 'Votorantim', region: 'Região de Sorocaba', day: 'segunda', color: 'green', notes: 'OK' },
+        { id: 'd3', name: 'Drogaria Viva', city: 'Campinas', region: 'Região Metropolitana de Campinas', day: 'segunda', color: 'pink', notes: 'Urgente' },
+        { id: 'd4', name: 'Auto Peças Express', city: 'Sumaré', region: 'Região Metropolitana de Campinas', day: 'terca', color: 'yellow', notes: '' },
+        { id: 'd5', name: 'Loja Sol', city: 'Hortolândia', region: 'Região Metropolitana de Campinas', day: 'terca', color: 'blue', notes: 'Em rota' },
+        { id: 'd6', name: 'Supermercado Brasil', city: 'São Paulo', region: 'Grande São Paulo / Capital', day: 'quarta', color: 'yellow', notes: 'Zona Leste' },
+        { id: 'd7', name: 'Comercial Silva', city: 'Guarulhos', region: 'Grande São Paulo / Capital', day: 'quarta', color: 'yellow', notes: '' },
+        { id: 'd8', name: 'Depósito Baixada', city: 'Santos', region: 'Baixada Santista', day: 'quinta', color: 'pink', notes: 'Carga pesada' },
+        { id: 'd9', name: 'Armazém Porto', city: 'São Vicente', region: 'Baixada Santista', day: 'quinta', color: 'green', notes: 'Entregue' }
+      ];
+    }
+
+    function escapeHtml(text) {
+      if (!text) return '';
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+  </script>
+
+</body>
+</html>
